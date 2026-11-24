@@ -49,7 +49,9 @@ const HEADER = '/* data/predictions.js — 每日预测数据（唯一每日变�
 const PRE = "const PREDICTION_DAYS = ";
 const FOOT = ';\n\nif (typeof module !== "undefined" && module.exports) { module.exports = PREDICTION_DAYS; }\n';
 
-const ser = days => "[\n" + days.map(d => JSON.stringify(d, null, 2)).join(",\n") + "]";
+// 磁盘格式 = JSON.stringify(数组, null, 1)(日对象前 1 空格, 键 2 空格), 与 _build/_review 系列一致;
+// 用逐对象 indent=2 拼接会生成 `[\n{`, 自证必红(11-13/11-19 两次踩坑), 故整数组一次序列化。
+const ser = days => JSON.stringify(days, null, 1);
 
 // ---- 读入 + 序列化自证 ----
 const disk = fs.readFileSync(DATA, "utf8");

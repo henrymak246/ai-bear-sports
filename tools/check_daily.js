@@ -228,12 +228,13 @@ if (day.date >= "2026-11-13") {
 //     signal=none     → 无互证信号, 方向自由但不得声称「跟资金」
 if (day.date >= "2026-11-12") {
   const moneySideOf = (m) => {
-    if (m.ahFund && m.ahFund.side) return m.ahFund.side === "主" ? "主胜" : "客胜";
+    if (m.ahFund) return m.ahFund.side ? (m.ahFund.side === "主" ? "主胜" : "客胜") : null; // none=无多数互证, 不回退单公司低水
     const h = Number(m.ah && m.ah.home), a = Number(m.ah && m.ah.away);
     if (!isFinite(h) || !isFinite(a) || Math.abs(h - a) < 0.05) return null;
     return h < a ? "主胜" : "客胜";
   };
   (day.matches || []).forEach(m => {
+    if (m.finalScore) return;   /* 已完赛场次票面锁定, 资金校验只对未开赛场次生效(2026-11-22 加) */
     const pick = String(m.direction || "");
     const f = m.ahFund;
     if (f && f.signal === "conflict") {
@@ -259,7 +260,9 @@ if (day.date >= "2026-11-12") {
       return ditched.some(m => t.indexOf(m.home) !== -1 && t.indexOf(m.away) !== -1);
     };
     // 弃选场可以进北单/时段北单, 但腿必须站资金侧(让 0 场: 资金主→含3, 资金客→含0; 让球场本身是不输盘表达, 放行)
+    // locked=true=前腿已开赛导致整票锁定, 后腿只能登记风险不能拆票, 不再按自由改票口径拦截
     const ditchLegOk = (l, tag) => {
+      if (l.locked) return;
       const m = ditched.find(x => String(l.match || "").indexOf(x.home) !== -1 && String(l.match || "").indexOf(x.away) !== -1);
       if (!m) return;
       if (String(l.handicap == null ? "0" : l.handicap) !== "0") return;
