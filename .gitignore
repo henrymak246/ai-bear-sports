@@ -27,3 +27,4 @@ tools/*.err
 
 # 布局草图/子代理工作目录(2026-11-09)
 .superpowers/
+.worktrees/
