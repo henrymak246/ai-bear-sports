@@ -1029,6 +1029,40 @@ function renderApp(days) {
   days.forEach(function (d) { byDate[d.date] = d; });
   var d0 = days.length > 0 ? days[0].date.split('-') : null;
   var calState = d0 ? { y: +d0[0], m: +d0[1], sel: days[0].date } : { y: 1970, m: 1, sel: '' };
+  // 销售日合并展示(2026-12-05 用户拍板): 凌晨场按自然日存储, 但当前销售日(北京12点前算前一天)
+  // 的默认视图要列出当日全部场次+次日凌晨场(排后面)。仅展示合并, 不改数据。
+  (function mergeSaleDay() {
+    if (!days.length) return;
+    var bj = new Date(Date.now() + 8 * 3600000);
+    var sale = bj.toISOString().slice(0, 10);
+    if (bj.getUTCHours() < 12) {
+      sale = new Date(Date.parse(sale + 'T00:00:00Z') - 86400000).toISOString().slice(0, 10);
+    }
+    var next = new Date(Date.parse(sale + 'T00:00:00Z') + 86400000).toISOString().slice(0, 10);
+    if (days[0].date !== next) return;
+    var today = null;
+    for (var i = 0; i < days.length; i++) { if (days[i].date === sale) { today = days[i]; break; } }
+    if (!today) return;
+    var tomorrow = days[0];
+    var merged = Object.assign({}, today);
+    merged.matches = (today.matches || []).concat(tomorrow.matches || []);
+    merged.plan = (today.plan || []).concat(tomorrow.plan || []);
+    if (today.betPlan || tomorrow.betPlan) {
+      merged.betPlan = Object.assign({}, today.betPlan || {}, {
+        rows: ((today.betPlan && today.betPlan.rows) || []).concat((tomorrow.betPlan && tomorrow.betPlan.rows) || []),
+        note: [today.betPlan && today.betPlan.note, tomorrow.betPlan && tomorrow.betPlan.note].filter(Boolean).join(' / ')
+      });
+    }
+    if (today.bank || tomorrow.bank) {
+      merged.bank = Object.assign({}, today.bank || {}, {
+        stake: ((today.bank && today.bank.stake) || 0) + ((tomorrow.bank && tomorrow.bank.stake) || 0)
+      });
+    }
+    merged.dayNote = (today.dayNote || '') + ' 【展示合并】次日凌晨场(' + next + ')排在后面。';
+    days.splice(days.indexOf(today), 1, merged);
+    byDate[sale] = merged;
+    calState.sel = sale;
+  })();
   var now = new Date();
   var todayStr = now.getFullYear() + '-' + ('0' + (now.getMonth() + 1)).slice(-2) + '-' + ('0' + now.getDate()).slice(-2);
 

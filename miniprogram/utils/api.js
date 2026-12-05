@@ -96,9 +96,38 @@ async function rpc(fn, args, opts) {
   });
 }
 
-/* 最新一天推荐 payload(RLS 会员门控, 经 RPC security definer 读取) */
+/* 最新一天推荐 payload(RLS 会员门控, 经 RPC security definer 读取)。
+   2026-12-05 用户拍板: 凌晨场按自然日归属存储, 但"今日"视图按销售日展示——
+   当前销售日(北京12点前算前一天)的场次全列, 次日凌晨场排在后面。
+   仅展示层合并, 不改 Supabase 存储; 日历/历史仍可按自然日单独查看。 */
 async function fetchTodayPayload(opts) {
-  return await rpc("mini_get_today_payload", null, opts);
+  const latest = await rpc("mini_get_today_payload", null, opts);
+  if (!latest || !latest.date) return latest;
+  const bj = new Date(Date.now() + 8 * 3600000);
+  let sale = bj.toISOString().slice(0, 10);
+  if (bj.getUTCHours() < 12) {
+    sale = new Date(Date.parse(sale + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
+  }
+  const next = new Date(Date.parse(sale + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
+  if (latest.date !== next) return latest;
+  const today = await fetchPayloadByDate(sale, opts);
+  if (!today || !Array.isArray(today.matches)) return latest;
+  const merged = Object.assign({}, today);
+  merged.matches = (today.matches || []).concat(latest.matches || []);
+  merged.plan = (today.plan || []).concat(latest.plan || []);
+  if (today.betPlan || latest.betPlan) {
+    merged.betPlan = Object.assign({}, today.betPlan || {}, {
+      rows: ((today.betPlan && today.betPlan.rows) || []).concat((latest.betPlan && latest.betPlan.rows) || []),
+      note: [today.betPlan && today.betPlan.note, latest.betPlan && latest.betPlan.note].filter(Boolean).join(" / "),
+    });
+  }
+  if (today.bank || latest.bank) {
+    merged.bank = Object.assign({}, today.bank || {}, {
+      stake: ((today.bank && today.bank.stake) || 0) + ((latest.bank && latest.bank.stake) || 0),
+    });
+  }
+  merged.dayNote = (today.dayNote || "") + " 【展示合并】次日凌晨场(" + next + ")排在后面。";
+  return merged;
 }
 
 /* 指定日期(YYYY-MM-DD)推荐 payload */

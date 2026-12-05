@@ -1,0 +1,24 @@
+'use strict';
+const fs = require('fs');
+const assert = require('assert');
+const api = require('../miniprogram/utils/api.js');
+(async () => {
+  const d6 = await api.fetchPayloadByDate('2026-12-06');
+  const d5 = await api.fetchPayloadByDate('2026-12-05');
+  assert(d5 && d6, 'both days must load');
+  const html = fs.readFileSync('index.html', 'utf8');
+  const m = html.match(/\(function mergeSaleDay\(\) \{[\s\S]*?\}\)\(\);/);
+  assert(m, 'mergeSaleDay block found in index.html');
+  const days = [d6, d5];
+  const byDate = { '2026-12-06': d6, '2026-12-05': d5 };
+  const calState = { sel: days[0].date };
+  eval(m[0]);
+  const merged = byDate['2026-12-05'];
+  assert.strictEqual(merged.matches.length, d5.matches.length + d6.matches.length, 'merged match count');
+  assert.strictEqual(calState.sel, '2026-12-05', 'default selected = sale day');
+  const ids = merged.matches.map(x => x.id);
+  assert(ids.includes('周六005') && ids.includes('周六023'), 'evening + late both present');
+  assert(ids.indexOf('周六023') > ids.indexOf('周六005'), 'late matches listed after evening');
+  assert.strictEqual(merged.bank.stake, (d5.bank.stake || 0) + (d6.bank.stake || 0), 'stake merged');
+  console.log('MERGE_OK', '12-05视图共', merged.matches.length, '场, 默认选中', calState.sel, ', 方案stake=', merged.bank.stake);
+})().catch(e => { console.error('FAIL', e.message); process.exit(1); });
