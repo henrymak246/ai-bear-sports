@@ -1045,7 +1045,9 @@ function renderApp(days) {
     if (!today) return;
     var tomorrow = days[0];
     var merged = Object.assign({}, today);
-    merged.matches = (today.matches || []).concat(tomorrow.matches || []);
+    var byTime = function (a, b) { return String(a.time || '99:99').localeCompare(String(b.time || '99:99')); };
+    merged.matches = (today.matches || []).slice().sort(byTime)
+      .concat((tomorrow.matches || []).slice().sort(byTime));
     merged.plan = (today.plan || []).concat(tomorrow.plan || []);
     if (today.betPlan || tomorrow.betPlan) {
       merged.betPlan = Object.assign({}, today.betPlan || {}, {

@@ -113,7 +113,9 @@ async function fetchTodayPayload(opts) {
   const today = await fetchPayloadByDate(sale, opts);
   if (!today || !Array.isArray(today.matches)) return latest;
   const merged = Object.assign({}, today);
-  merged.matches = (today.matches || []).concat(latest.matches || []);
+  const byTime = (a, b) => String(a.time || "99:99").localeCompare(String(b.time || "99:99"));
+  merged.matches = (today.matches || []).slice().sort(byTime)
+    .concat((latest.matches || []).slice().sort(byTime));
   merged.plan = (today.plan || []).concat(latest.plan || []);
   if (today.betPlan || latest.betPlan) {
     merged.betPlan = Object.assign({}, today.betPlan || {}, {
