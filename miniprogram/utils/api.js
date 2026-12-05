@@ -104,10 +104,9 @@ async function fetchTodayPayload(opts) {
   const latest = await rpc("mini_get_today_payload", null, opts);
   if (!latest || !latest.date) return latest;
   const bj = new Date(Date.now() + 8 * 3600000);
-  let sale = bj.toISOString().slice(0, 10);
-  if (bj.getUTCHours() < 12) {
-    sale = new Date(Date.parse(sale + "T00:00:00Z") - 86400000).toISOString().slice(0, 10);
-  }
+  // 按实际自然日(2026-12-06 用户拍板): 周日就只显示周日场;
+  // 仅当次日凌晨池已建(当前仍是当天)时, 才把次日凌晨场排在当天场次后一起列出。
+  const sale = bj.toISOString().slice(0, 10);
   const next = new Date(Date.parse(sale + "T00:00:00Z") + 86400000).toISOString().slice(0, 10);
   if (latest.date !== next) return latest;
   const today = await fetchPayloadByDate(sale, opts);
