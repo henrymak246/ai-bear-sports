@@ -1060,6 +1060,16 @@ function renderApp(days) {
         stake: ((today.bank && today.bank.stake) || 0) + ((tomorrow.bank && tomorrow.bank.stake) || 0)
       });
     }
+    // 时段8拖逐档合并: 销售日深夜档=次日00-06点, 在次日凌晨池的 late 档; 空票档用另一日同档补
+    if (today.slot8 || tomorrow.slot8) {
+      merged.slot8 = {};
+      var hasLegs = function (x) { return x && ((x.asian && x.asian.legs.length) || (x.beidan && x.beidan.legs.length)); };
+      ['early', 'night', 'late'].forEach(function (k) {
+        var a = today.slot8 && today.slot8[k];
+        var b = tomorrow.slot8 && tomorrow.slot8[k];
+        merged.slot8[k] = hasLegs(a) ? a : (hasLegs(b) ? b : (a || b));
+      });
+    }
     merged.dayNote = (today.dayNote || '') + ' 【展示合并】次日凌晨场(' + next + ')排在后面。';
     days.splice(days.indexOf(today), 1, merged);
     byDate[sale] = merged;

@@ -128,6 +128,17 @@ async function fetchTodayPayload(opts) {
       stake: ((today.bank && today.bank.stake) || 0) + ((latest.bank && latest.bank.stake) || 0),
     });
   }
+  // 时段8拖逐档合并: 销售日的深夜档=次日00-06点, 落在次日凌晨池的 late 档;
+  // 每档优先取有真实腿的版本, 空票档用另一日同档补。
+  if (today.slot8 || latest.slot8) {
+    merged.slot8 = {};
+    for (const k of ["early", "night", "late"]) {
+      const a = today.slot8 && today.slot8[k];
+      const b = latest.slot8 && latest.slot8[k];
+      const hasLegs = (x) => x && ((x.asian && x.asian.legs.length) || (x.beidan && x.beidan.legs.length));
+      merged.slot8[k] = hasLegs(a) ? a : (hasLegs(b) ? b : (a || b));
+    }
+  }
   merged.dayNote = (today.dayNote || "") + " 【展示合并】次日凌晨场(" + next + ")排在后面。";
   return merged;
 }

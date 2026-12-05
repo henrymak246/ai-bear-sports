@@ -21,6 +21,8 @@ const api = require('../miniprogram/utils/api.js');
   assert.strictEqual(ids[0], '周六001', 'afternoon match 001 first');
   assert(ids.indexOf('周六004') < ids.indexOf('周六005'), 'afternoon matches before evening');
   assert.strictEqual(ids[ids.length - 1], '周六023', 'latest late match 023 last');
+  assert.strictEqual(merged.slot8.late.asian.legs.length, 8, 'late slot8 asian 8 legs merged from next day');
+  assert.strictEqual(merged.slot8.late.beidan.legs.length, 8, 'late slot8 beidan 8 legs merged from next day');
   assert.strictEqual(merged.bank.stake, (d5.bank.stake || 0) + (d6.bank.stake || 0), 'stake merged');
   console.log('MERGE_OK', '12-05视图共', merged.matches.length, '场, 默认选中', calState.sel, ', 方案stake=', merged.bank.stake);
 })().catch(e => { console.error('FAIL', e.message); process.exit(1); });
