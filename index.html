@@ -607,6 +607,16 @@ function esc(s) {
   return String(s == null ? '' : s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 }
 
+// 自然日口径(2026-12-06 用户拍板): 凌晨场官方编号按销售日(周六017),
+// 归开球自然日展示时前缀按当日星期显示(周日017)。仅展示转换, 数据 id 不动以免影响赛果回填。
+function displayId(m, dateStr) {
+  var id = String(m && m.id || '');
+  var mm = id.match(/^(周[一二三四五六日])(\d{3})$/);
+  if (!mm || !dateStr) return id;
+  var wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(dateStr + 'T00:00:00Z').getUTCDay()];
+  return wd === mm[1] ? id : wd + mm[2];
+}
+
 // ---- 摇卦：把最新一天竞彩场次填入比赛选择下拉框 ----
 function fillYgMatches(days) {
   var sel = document.getElementById('ygMatch');
@@ -2368,7 +2378,7 @@ function renderApp(days) {
       if (spRow) jcLines.push('<div>' + spRow + '</div>');
       if (hhadRow) jcLines.push('<div>' + hhadRow + '</div>');
       var jcCell = jcLines.join('');
-      return '<tr><td>' + anBtn + '</td><td>' + esc(m.id) + '</td><td>' + esc(m.league) + ' ' + esc(m.time) + '</td>' +
+      return '<tr><td>' + anBtn + '</td><td>' + esc(displayId(m, day.date)) + '</td><td>' + esc(m.league) + ' ' + esc(m.time) + '</td>' +
         '<td>' + esc(m.home) + ' vs ' + esc(m.away) + (isKeyMatch(m) ? ' <span style="background:#F5A623;color:#fff;border-radius:4px;padding:1px 5px;font-size:11px;font-weight:800;margin-left:4px">胆</span>' : '') +
         (m.synthesis ? '<div class="syn">💡 ' + esc(m.synthesis) + '</div>' : '') + '</td>' +
         '<td>' + finalCell + '</td>' +

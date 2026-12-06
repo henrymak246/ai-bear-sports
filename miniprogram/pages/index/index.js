@@ -86,6 +86,16 @@ function nowText() {
   return p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
 }
 
+/* 自然日口径(2026-12-06 用户拍板): 凌晨场官方编号按销售日(周六017),
+   归开球自然日展示时前缀按当日星期显示(周日017)。仅展示转换, 数据 id 不动以免影响赛果回填。 */
+function displayId(m, dateStr) {
+  const id = String((m && m.id) || '');
+  const mm = id.match(/^(周[一二三四五六日])(\d{3})$/);
+  if (!mm || !dateStr) return id;
+  const wd = ['周日', '周一', '周二', '周三', '周四', '周五', '周六'][new Date(dateStr + 'T00:00:00Z').getUTCDay()];
+  return wd === mm[1] ? id : wd + mm[2];
+}
+
 /* 纯函数: payload → 三 Tab 视图组(展示字符串在此预拼接, WXML 只做插值) */
 function buildGroups(payload, judgeLib) {
   const J = judgeLib || judge;
@@ -116,7 +126,7 @@ function buildGroups(payload, judgeLib) {
     const hhadDir = noHad && playable; // 让球-only 场: 方向走让球口径(让球胜/让球负)
     const spTxt = fmt.fmtSp(m.sp);
     return {
-      id: m.id || '',
+      id: displayId(m, payload.date),
       league: m.league || '',
       time: m.time || '',
       home: m.home || '',
@@ -179,7 +189,7 @@ function buildGroups(payload, judgeLib) {
   groups.ah = matches
     .filter((m) => m && m.ahPick && m.ahConf)
     .map((m) => ({
-      id: m.id || '',
+      id: displayId(m, payload.date),
       league: m.league || '',
       time: m.time || '',
       home: m.home || '',
